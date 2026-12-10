@@ -486,7 +486,7 @@ pub const SETTINGS: &[Setting] = &[
         key: "depth_of_field",
         page: Page::Picture,
         label: "Depth of field",
-        about: "The title's depth of field blur. Off skips the in-place indirect composite blend (build 1.0.2.1).",
+        about: "The title's depth of field blur. Off skips the in-place indirect composite blend (build 1.0.2.1, verified on Series X; untested on Series S and inactive if a build or profile uses the direct or compute composite).",
         target: Target::DepthOfField,
         choices: SWITCH,
         when: When::Now,

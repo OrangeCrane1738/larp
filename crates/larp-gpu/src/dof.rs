@@ -40,6 +40,9 @@ pub const COMPOSITE_INDIRECT_BLEND_HASH: &str = "456f02b52910aabc";
 /// Whether depth of field is turned off (`depth_of_field = off`).
 static OFF: AtomicBool = AtomicBool::new(false);
 
+/// Whether the in-place indirect DoF composite has been skipped at least once.
+static SEEN_SKIPPED: AtomicBool = AtomicBool::new(false);
+
 /// Turns depth of field off (`true`) or back to the title's default (`false`).
 pub fn set_off(off: bool) {
     OFF.store(off, Ordering::Relaxed);
@@ -49,6 +52,23 @@ pub fn set_off(off: bool) {
 #[inline]
 pub fn is_off() -> bool {
     OFF.load(Ordering::Relaxed)
+}
+
+/// Records that the in-place indirect DoF composite pass was skipped.
+#[inline]
+pub(crate) fn note_skipped() {
+    SEEN_SKIPPED.store(true, Ordering::Relaxed);
+}
+
+/// Status line for the F10 menu when depth of field is off and no indirect DoF
+/// composite has been skipped yet (e.g. a build or profile that composites DoF
+/// through the direct or compute path); empty once active or when on.
+pub fn status() -> String {
+    if is_off() && !SEEN_SKIPPED.load(Ordering::Relaxed) {
+        larp_core::i18n::text("status.dof_not_seen").to_owned()
+    } else {
+        String::new()
+    }
 }
 
 /// Whether `hash` (16 lower-case hex digits) is the in-place indirect DoF
@@ -244,11 +264,21 @@ mod tests {
     #[test]
     fn depth_of_field_switch_defaults_on_and_toggles_cleanly() {
         let prev = is_off();
+        let prev_seen = SEEN_SKIPPED.load(Ordering::Relaxed);
         set_off(false);
+        SEEN_SKIPPED.store(false, Ordering::Relaxed);
         assert!(!is_off());
+        assert!(status().is_empty());
+
         set_off(true);
         assert!(is_off());
+        assert!(!status().is_empty());
+
+        note_skipped();
+        assert!(status().is_empty());
+
         set_off(prev);
+        SEEN_SKIPPED.store(prev_seen, Ordering::Relaxed);
         assert_eq!(is_off(), prev);
     }
 }
